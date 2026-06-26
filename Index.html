@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAID MAHBOUB SMART DASHBOARD</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.datatables.net/1.13.5/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary: #0F172A;
+      --secondary: #2563EB;
+      --success: #22C55E;
+      --accent: #F59E0B;
+      --danger: #EF4444;
+      --bg: #F8FAFC;
+      --sidebar-width: 260px;
+    }
+    
+    body {
+      background-color: var(--bg);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Architecture Sidebar Construite sur le Choix A */
+    .sidebar {
+      width: var(--sidebar-width);
+      height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      background-color: var(--primary);
+      color: white;
+      z-index: 1060;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .sidebar-brand {
+      padding: 24px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .sidebar-menu {
+      list-style: none;
+      padding: 20px 0;
+      margin: 0;
+    }
+    
+    .sidebar-item {
+      cursor: pointer;
+    }
+
+    .sidebar-item a {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 14px 24px;
+      color: #94A3B8;
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 14px;
+      transition: all 0.2s ease;
+    }
+    
+    .sidebar-item:hover a, .sidebar-item.active a {
+      color: white;
+      background-color: rgba(255,255,255,0.05);
+      border-left: 4px solid var(--secondary);
+    }
+
+    /* Zone de Contenu Principal adaptative */
+    .main-wrapper {
+      margin-left: var(--sidebar-width);
+      padding: 30px;
+      transition: margin-left 0.3s ease;
+    }
+    
+    /* Topbar Mobile (Bouton Burger) */
+    .top-navbar {
+      display: none;
+      background-color: var(--primary);
+      color: white;
+      padding: 12px 20px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .toggle-menu-btn {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    /* Voile de fond mobile */
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1040;
+    }
+    
+    /* 📱 Adaptations Écrans Mobiles */
+    @media (max-width: 991.98px) {
+      .top-navbar { display: flex; }
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.visible { display: block; }
+      .main-wrapper { margin-left: 0; padding: 15px; }
+    }
+
+    /* KPI Cards */
+    .kpi-card {
+      background: white;
+      border-radius: 12px;
+      border: none;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .kpi-title { font-size: 11px; font-weight: 600; text-transform: uppercase; color: #64748B; }
+    .kpi-value { font-size: 20px; font-weight: 700; color: #1E293B; margin-top: 5px; }
+    .analysis-banner { background: linear-gradient(135deg, #1E293B, #0F172A); color: white; border-radius: 12px; padding: 20px; border-left: 5px solid var(--secondary); }
+
+    /* Matrice Spatiale */
+    .matrix-container {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .axe-section { background: #F8FAFC; border-radius: 8px; padding: 12px; border: 1px solid #E2E8F0; margin-bottom: 20px; }
+    .matrix-row { display: flex; align-items: center; margin-bottom: 8px; }
+    .matrix-label { width: 60px; font-size: 11px; font-weight: 700; color: #475569; }
+    .matrix-cells { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; }
+    
+    .matrix-cell {
+      width: 28px;
+      height: 24px;
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      background-color: #E2E8F0;
+      color: #64748B;
+      border: 1px solid #CBD5E1;
+      flex-shrink: 0;
+    }
+    .matrix-cell.filled {
+      background-color: var(--success) !important;
+      color: white !important;
+      border-color: #16A34A !important;
+    }
+
+    /* Grille du Formulaire */
+    .section-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+      gap: 6px;
+      max-height: 160px;
+      overflow-y: auto;
+      border: 1px solid #CBD5E1;
+      padding: 10px;
+      border-radius: 6px;
+      background: #FFF;
+    }
+    .section-checkbox-btn { position: relative; }
+    .section-checkbox-btn input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .section-checkbox-btn label {
+      display: block; padding: 6px; font-size: 11px; font-weight: 600; text-align: center;
+      background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 4px; cursor: pointer;
+    }
+    .section-checkbox-btn input:checked + label { 
+      background: var(--secondary); 
+      color: white; 
+      border-color: var(--secondary); 
+    }
+
+    /* Astuce pour masquer au maximum les bannières d'exécution Google Apps Script */
+    .apps-share-space-carosel, 
+    .script-application-sidebar, 
+    iframe[src*="usercontent"] + div, 
+    body > div[class*="google"],
+    div[class*="apps-share-space"] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-navbar">
+    <button class="toggle-menu-btn" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+    <span class="fw-bold small">S. MAHBOUB SMART</span>
+    <button class="btn btn-sm btn-success rounded-circle" onclick="openFormModal()"><i class="fa-solid fa-plus text-white"></i></button>
+  </div>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <nav class="sidebar" id="sidebarMenu">
+    <div class="sidebar-brand">
+      <i class="fa-solid fa-layer-group"></i>
+      <span>S. MAHBOUB SMART</span>
+    </div>
+    <ul class="sidebar-menu">
+      <li id="menu-dash" class="sidebar-item active" onclick="switchTab('dash')"><a href="javascript:void(0);"><i class="fa-solid fa-chart-pie"></i> Executive Dashboard</a></li>
+      <li id="menu-form" class="sidebar-item" onclick="openFormModal()"><a href="javascript:void(0);"><i class="fa-solid fa-circle-plus text-success"></i> Saisie Avancement</a></li>
+      <li id="menu-matrix" class="sidebar-item" onclick="switchTab('matrix')"><a href="javascript:void(0);"><i class="fa-solid fa-cubes"></i> Matrice Géométrique</a></li>
+      <li id="menu-hist" class="sidebar-item" onclick="switchTab('hist')"><a href="javascript:void(0);"><i class="fa-solid fa-clock-rotate-left"></i> Historique DataTables</a></li>
+    </ul>
+  </nav>
+
+  <main class="main-wrapper">
+    
+    <div class="row mb-4 align-items-center">
+      <div class="col-md-7">
+        <h2 class="fw-bold text-dark m-0" style="font-size:22px;">Poste 6 — Quai Maritime (-17.50 ml)</h2>
+        <p class="text-muted small m-0">Suivi Industriel du Coulage des Sacs de Béton</p>
+      </div>
+      <div class="col-md-5 text-md-end mt-3 mt-md-0 d-none d-md-block">
+        <button class="btn btn-primary shadow-sm me-2" onclick="openFormModal()"><i class="fa-solid fa-plus me-2"></i>Saisie Avancement</button>
+        <button class="btn btn-outline-secondary bg-white shadow-sm" onclick="refreshData()"><i class="fa-solid fa-rotate"></i></button>
+      </div>
+    </div>
+
+    <div id="tab-dash" class="tab-content-view">
+      <div class="analysis-banner mb-4">
+        <div class="d-flex align-items-start gap-3">
+          <div class="fs-3"><i class="fa-solid fa-microchip text-warning"></i></div>
+          <div>
+            <h5 class="fw-bold m-0 mb-1" style="font-size:11px; color:#94A3B8; text-transform:uppercase;">Analyse Automatique</h5>
+            <p id="analysis-text" class="m-0 small text-white-50">En attente de chargement des données...</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-2 g-md-3 mb-4">
+        <div class="col-6 col-md-2"><div class="card kpi-card p-3"><div class="kpi-title">Sacs</div><div class="kpi-value" id="kpi-sacs">0</div></div></div>
+        <div class="col-6 col-md-2"><div class="card kpi-card p-3"><div class="kpi-title">Volume</div><div class="kpi-value" id="kpi-volume">0 m³</div></div></div>
+        <div class="col-6 col-md-2"><div class="card kpi-card p-3"><div class="kpi-title">Avancement</div><div class="kpi-value" id="kpi-pct">0%</div></div></div>
+        <div class="col-6 col-md-2"><div class="card kpi-card p-3"><div class="kpi-title">Cadence</div><div class="kpi-value" id="kpi-moy">0/j</div></div></div>
+        <div class="col-6 col-md-2"><div class="card kpi-card p-3"><div class="kpi-title">Jours</div><div class="kpi-value" id="kpi-jours">0 j</div></div></div>
+        <div class="col-6 col-md-2"><div class="card kpi-card p-3"><div class="kpi-title">Fin Estimée</div><div class="kpi-value" id="kpi-fin" style="font-size:12px;">Calcul...</div></div></div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-4"><div class="card border-0 p-3 bg-white h-100"><h6>Objectif Global</h6><div id="chart-gauge" style="min-height:210px;"></div></div></div>
+        <div class="col-12 col-lg-4"><div class="card border-0 p-3 bg-white h-100"><h6>Répartition par Axe</h6><div id="chart-axes" style="min-height:210px;"></div></div></div>
+        <div class="col-12 col-lg-4"><div class="card border-0 p-3 bg-white h-100"><h6>Contraintes</h6><div id="chart-contraintes" style="min-height:210px;"></div></div></div>
+      </div>
+      <div class="row g-3">
+        <div class="col-12 col-md-6"><div class="card border-0 p-3 bg-white"><h6>Production Journalière</h6><div id="chart-daily"></div></div></div>
+        <div class="col-12 col-md-6"><div class="card border-0 p-3 bg-white"><h6>S-Curve Cumulée</h6><div id="chart-cumul"></div></div></div>
+      </div>
+    </div>
+
+    <div id="tab-matrix" class="tab-content-view" style="display: none;">
+      <div class="matrix-container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h5 class="fw-bold m-0" style="font-size:16px;">Matrice Spatiale de Pose</h5>
+            <p class="text-muted small m-0">Positionnement en temps réel (Défiler horizontalement sur smartphone ↔️)</p>
+          </div>
+          <div class="d-flex gap-2" style="font-size:12px;">
+            <div><span class="badge bg-success">&nbsp;</span> Coulé</div>
+            <div><span class="badge bg-light text-dark border">&nbsp;</span> Restant</div>
+          </div>
+        </div>
+        <div id="matrix-render" class="d-flex flex-column gap-3"></div>
+      </div>
+    </div>
+
+    <div id="tab-hist" class="tab-content-view" style="display: none;">
+      <div class="card border-0 p-3 p-md-4 bg-white">
+        <h5 class="fw-bold mb-3" style="font-size:16px;">Journal d'Avancement Réalisé</h5>
+        <div class="table-responsive">
+          <table id="dt-logs" class="table table-striped table-hover w-100" style="font-size:13px;">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Axe</th>
+                <th>Section</th>
+                <th>Niveau</th>
+                <th>Volume</th>
+                <th>Contraintes</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal fade" id="formModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-gears me-2"></i>Nouvelle Saisie</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="poseForm">
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Date du Coulage</label>
+              <input type="date" id="form-date" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Axe Maritime</label>
+              <select id="form-axe" class="form-select" onchange="generateFormSectionsSafe()">
+                <option value="Axe J-E">Axe J-E (310ml - 104 Sacs)</option>
+                <option value="Axe E-F">Axe E-F (42ml - 42 Sacs)</option>
+                <option value="Axe F-I">Axe F-I (35ml - 30 Sacs)</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Niveau Géométrique</label>
+              <select id="form-niveau" class="form-select">
+                <option value="N1">Niveau 1 (Base)</option>
+                <option value="N2">Niveau 2 (Intermédiaire)</option>
+                <option value="N3">Niveau 3 (Finition)</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Sélectionnez les Sections (Cocher)</label>
+              <div id="form-sections-grid" class="section-selector-grid"></div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label fw-semibold small">Contraintes</label>
+              <div class="row g-2 px-1">
+                <div class="col-6 form-check"><input class="form-check-input" type="checkbox" name="form-sb" value="Mauvais temps" id="sb1"><label class="form-check-label small" for="sb1">⛈️ Météo</label></div>
+                <div class="col-6 form-check"><input class="form-check-input" type="checkbox" name="form-sb" value="Absence des engins" id="sb2"><label class="form-check-label small" for="sb2">🏗️ Engins</label></div>
+                <div class="col-6 form-check"><input class="form-check-input" type="checkbox" name="form-sb" value="Absence des moyens humain" id="sb3"><label class="form-check-label small" for="sb3">👷 Équipe</label></div>
+                <div class="col-6 form-check"><input class="form-check-input" type="checkbox" name="form-sb" value="Probleme centrale a beton" id="sb4"><label class="form-check-label small" for="sb4">🏭 Centrale</label></div>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-secondary border-0" data-bs-dismiss="modal">Fermer</button>
+          <button type="button" class="btn btn-primary" onclick="soumettreFormulaire()">Enregistrer la Pose</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.5/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.5/js/dataTables.bootstrap5.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <script>
+    let globalData = { logs: [], kpis: {}, axeStats: {}, contraintesStats: {}, chartsEvolution: {}, analysis: "" };
+    let dtInstance = null;
+
+    const AXE_CONFIG = {
+      "Axe J-E": { sacs: 104, perLevel: 35 },
+      "Axe E-F": { sacs: 42, perLevel: 14 },
+      "Axe F-I": { sacs: 30, perLevel: 10 }
+    };
+
+    window.onload = function() {
+      try {
+        document.getElementById('form-date').valueAsDate = new Date();
+        generateFormSectionsSafe();
+        refreshData();
+      } catch(e) { console.error("Init err:", e); }
+    };
+
+    function toggleSidebar() {
+      document.getElementById('sidebarMenu').classList.toggle('open');
+      document.getElementById('sidebarOverlay').classList.toggle('visible');
+    }
+
+    function refreshData() {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.withSuccessHandler(function(res) {
+          if (!res) return;
+          globalData = res;
+          updateUI();
+        }).getDashboardData();
+      }
+    }
+
+    /* NAVIGATION COMPATIBLE SMARTPHONE SANS CONFLIT */
+    function switchTab(tabId) {
+      try {
+        const views = document.querySelectorAll('.tab-content-view');
+        views.forEach(view => {
+          view.style.display = 'none';
+        });
+
+        const targetView = document.getElementById('tab-' + tabId);
+        if (targetView) {
+          targetView.style.display = 'block';
+        }
+
+        const menuItems = document.querySelectorAll('.sidebar-item');
+        menuItems.forEach(item => {
+          item.classList.remove('active');
+        });
+        const activeBtn = document.getElementById('menu-' + tabId);
+        if (activeBtn) {
+          activeBtn.classList.add('active');
+        }
+
+        if (window.innerWidth < 992) {
+          document.getElementById('sidebarMenu').classList.remove('open');
+          document.getElementById('sidebarOverlay').classList.remove('visible');
+        }
+      } catch (err) {
+        console.error("Erreur Navigation : ", err);
+      }
+    }
+
+    function openFormModal() {
+      try {
+        let modalEl = document.getElementById('formModal');
+        let modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+        modalInstance.show();
+        if (window.innerWidth < 992) {
+          document.getElementById('sidebarMenu').classList.remove('open');
+          document.getElementById('sidebarOverlay').classList.remove('visible');
+        }
+      } catch(e) { console.error("Modal open err:", e); }
+    }
+
+    function generateFormSectionsSafe() {
+      try {
+        const axe = document.getElementById('form-axe').value;
+        const cellsCount = AXE_CONFIG[axe].perLevel;
+        let html = '';
+        for (let i = 0; i < cellsCount; i++) {
+          let label = `Sec ${i*3}-${(i+1)*3}m`;
+          html += `
+            <div class="section-checkbox-btn">
+              <input type="checkbox" name="form-sections" value="${label}" id="chk-${i}">
+              <label for="chk-${i}">${i+1}</label>
+            </div>
+          `;
+        }
+        document.getElementById('form-sections-grid').innerHTML = html;
+      } catch(e) { console.error(e); }
+    }
+
+    /* INJECTION DES DONNÉES DANS L'UI */
+    function updateUI() {
+      
+      // Bloc 1 : Remplissage des KPIs Compteurs
+      try {
+        let k = globalData.kpis || {};
+        document.getElementById('kpi-sacs').innerText = k.totalSacs ?? 0;
+        document.getElementById('kpi-volume').innerText = (k.totalVolume ?? 0) + " m³";
+        document.getElementById('kpi-pct').innerText = (k.pctAvancement ?? 0) + "%";
+        document.getElementById('kpi-moy').innerText = (k.prodMoyenne ?? 0) + "/j";
+        document.getElementById('kpi-jours').innerText = (k.joursTravailles ?? 0) + " j";
+        document.getElementById('kpi-fin').innerText = k.dateFinEstimee ?? "N/A";
+        document.getElementById('analysis-text').innerText = globalData.analysis ?? "Pas d'analyse disponible.";
+      } catch(e) { console.error("Err KPIs:", e); }
+
+      // Bloc 2 : Rendu de la Matrice Géométrique Spatiale
+      try {
+        let html = '';
+        let logsList = globalData.logs || [];
+        
+        for (let axe in AXE_CONFIG) {
+          let maxCells = AXE_CONFIG[axe].perLevel;
+          let countAxe = globalData.axeStats ? (globalData.axeStats[axe] || 0) : 0;
+          
+          html += `<div class="axe-section">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold text-primary" style="font-size:13px;"><i class="fa-solid fa-anchor me-2"></i>${axe}</span>
+              <span class="badge bg-primary bg-opacity-10 text-primary">${countAxe} / ${AXE_CONFIG[axe].sacs}</span>
+            </div>
+            <div class="d-flex flex-column gap-1">`;
+            
+          ['N3', 'N2', 'N1'].forEach(level => {
+            html += `<div class="matrix-row"><div class="matrix-label">${level}</div><div class="matrix-cells">`;
+            for(let s = 0; s < maxCells; s++) {
+              let secName = `Sec ${s*3}-${(s+1)*3}m`;
+              let filled = logsList.some(r => r && (r[1] === axe && r[3] === level && r[2] === secName));
+              html += `<div class="matrix-cell ${filled ? 'filled' : ''}">${s+1}</div>`;
+            }
+            html += `</div></div>`;
+          });
+          
+          html += `</div></div>`;
+        }
+        document.getElementById('matrix-render').innerHTML = html;
+      } catch(e) { 
+        console.error("Err Matrice:", e);
+      }
+
+      // Bloc 3 : Remplissage Historique DataTables
+      try {
+        if(dtInstance) { dtInstance.destroy(); dtInstance = null; }
+        let tableHtml = '';
+        let logsSafe = globalData.logs || [];
+        
+        logsSafe.forEach(r => {
+          if (r && r.length >= 4) {
+            let rowId = r[6] || `${r[1]}-${r[3]}-${r[2]}`;
+            tableHtml += `<tr>
+              <td>${r[0] || ''}</td>
+              <td><b>${r[1] || ''}</b></td>
+              <td>${r[2] || ''}</td>
+              <td><span class="badge bg-dark">${r[3] || ''}</span></td>
+              <td>${r[4] || 0} m³</td>
+              <td><span class="text-danger small">${r[5] || 'Aucune'}</span></td>
+              <td><button class="btn btn-sm btn-outline-danger" onclick="supprimerLigne('${rowId}')"><i class="fa-solid fa-trash"></i></button></td>
+            </tr>`;
+          }
+        });
+        
+        document.querySelector('#dt-logs tbody').innerHTML = tableHtml;
+        dtInstance = $('#dt-logs').DataTable({ order: [[0, "desc"]], pageLength: 5, retrieve: true, bDestroy: true });
+      } catch(e) { 
+        console.error("Err DataTable injection:", e); 
+      }
+
+      // Bloc 4 : Dessin des Graphiques ApexCharts
+      try { renderApexChartsSafe(); } catch(e) { console.error("Err Graphiques globaux:", e); }
+    }
+
+    function renderApexChartsSafe() {
+      let k = globalData.kpis || {};
+      let evo = globalData.chartsEvolution || {};
+      let ax = globalData.axeStats || {};
+
+      try {
+        document.getElementById("chart-gauge").innerHTML = "";
+        new ApexCharts(document.getElementById("chart-gauge"), {
+          chart: { type: 'radialBar', height: 210 },
+          series: [parseFloat(k.pctAvancement) || 0],
+          colors: ['#2563EB']
+        }).render();
+      } catch(e) {}
+
+      try {
+        document.getElementById("chart-axes").innerHTML = "";
+        new ApexCharts(document.getElementById("chart-axes"), {
+          chart: { type: 'bar', height: 200, toolbar: { show: false } },
+          series: [{ name: 'Sacs', data: [ax["Axe J-E"]||0, ax["Axe E-F"]||0, ax["Axe F-I"]||0] }],
+          xaxis: { categories: ['Axe J-E', 'Axe E-F', 'Axe F-I'] }
+        }).render();
+      } catch(e) {}
+
+      try {
+        document.getElementById("chart-contraintes").innerHTML = "";
+        let cLabels = Object.keys(globalData.contraintesStats || {});
+        let cSeries = Object.values(globalData.contraintesStats || {});
+        if(cLabels.length === 0) { cLabels = ["Aucune"]; cSeries = [1]; }
+        new ApexCharts(document.getElementById("chart-contraintes"), {
+          chart: { type: 'pie', height: 200 },
+          series: cSeries,
+          labels: cLabels
+        }).render();
+      } catch(e) {}
+
+      try {
+        document.getElementById("chart-daily").innerHTML = "";
+        new ApexCharts(document.getElementById("chart-daily"), {
+          chart: { type: 'bar', height: 180, toolbar: { show: false } },
+          series: [{ name: 'Sacs/J', data: evo.journalier || [] }],
+          xaxis: { categories: evo.labels || [] }
+        }).render();
+      } catch(e) {}
+
+      try {
+        document.getElementById("chart-cumul").innerHTML = "";
+        new ApexCharts(document.getElementById("chart-cumul"), {
+          chart: { type: 'area', height: 180, toolbar: { show: false } },
+          series: [{ name: 'Cumul', data: evo.cumule || [] }],
+          xaxis: { categories: evo.labels || [] }
+        }).render();
+      } catch(e) {}
+    }
+
+    function soumettreFormulaire() {
+      let checkedSections = Array.from(document.querySelectorAll('input[name="form-sections"]:checked')).map(cb => cb.value);
+      if(checkedSections.length === 0) {
+        Swal.fire('Attention', 'Cochez au moins une case.', 'warning');
+        return;
+      }
+      let checkedSB = Array.from(document.querySelectorAll('input[name="form-sb"]:checked')).map(cb => cb.value).join(', ');
+      let data = {
+        date: document.getElementById('form-date').value,
+        axe: document.getElementById('form-axe').value,
+        niveau: document.getElementById('form-niveau').value,
+        sections: checkedSections.join(','),
+        contraintes: checkedSB
+      };
+      
+      Swal.fire({ title: 'Enregistrement en cours...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+      
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.withSuccessHandler(function(res) {
+          globalData = res;
+          updateUI();
+          let modalEl = document.getElementById('formModal');
+          if (modalEl) { bootstrap.Modal.getInstance(modalEl).hide(); }
+          document.getElementById('poseForm').reset();
+          generateFormSectionsSafe();
+          Swal.fire({ icon: 'success', title: 'Pose enregistrée !', timer: 1500, showConfirmButton: false });
+        }).enregistrerPose(data);
+      }
+    }
+
+    function supprimerLigne(idUnique) {
+      Swal.fire({ title: 'Confirmer la suppression ?', icon: 'warning', showCancelButton: true }).then((result) => {
+        if (result.isConfirmed) {
+          if (typeof google !== 'undefined' && google.script && google.script.run) {
+            google.script.run.withSuccessHandler(function(res) {
+              globalData = res;
+              updateUI();
+              Swal.fire('Supprimé', '', 'success');
+            }).supprimerEntree(idUnique);
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>
